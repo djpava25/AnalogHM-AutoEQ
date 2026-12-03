@@ -11,7 +11,7 @@ AnalogHMAutoEQAudioProcessorEditor::AnalogHMAutoEQAudioProcessorEditor(AnalogHMA
     subtitle.setText("INTELLIGENT FOUR-BAND EQUALIZER  •  SERIES 01", juce::dontSendNotification);
     subtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
     subtitle.setColour(juce::Label::textColourId, muted); addAndMakeVisible(subtitle);
-    bypass.setButtonText("EQ IN"); bypass.setClickingTogglesState(true);
+    bypass.setButtonText("BYPASS"); bypass.setClickingTogglesState(true);
     buttons[0] = std::make_unique<ButtonAttachment>(processor.parameters, "BYPASS", bypass);
     addAndMakeVisible(bypass);
     const char* names[] = {"LF SHELF", "LOW MID", "HIGH MID", "HF SHELF"};
@@ -30,8 +30,7 @@ AnalogHMAutoEQAudioProcessorEditor::AnalogHMAutoEQAudioProcessorEditor(AnalogHMA
         {
             s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
             s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 72, 20);
-            s.setRange(lo,hi,step); s.setValue(def);
-            s.setTextValueSuffix(suffix);
+            s.setRange(lo,hi,step); s.setValue(def); s.setTextValueSuffix(suffix);
             s.setColour(juce::Slider::rotarySliderFillColourId,gold);
             s.setColour(juce::Slider::textBoxTextColourId,white);
             s.setColour(juce::Slider::textBoxOutlineColourId,panel);
@@ -47,19 +46,17 @@ AnalogHMAutoEQAudioProcessorEditor::AnalogHMAutoEQAudioProcessorEditor(AnalogHMA
         else q[i].setEnabled(false);
     }
     auto setupSmall = [this](juce::Slider& s, double lo,double hi,double step,double def,const juce::String& suffix)
-    { s.setSliderStyle(juce::Slider::LinearHorizontal); s.setTextBoxStyle(juce::Slider::TextBoxRight,false,70,20); s.setRange(lo,hi,step); s.setValue(def); s.setTextValueSuffix(suffix); s.setColour(juce::Slider::textBoxTextColourId,white); addAndMakeVisible(s); };
+    {
+        s.setSliderStyle(juce::Slider::LinearHorizontal); s.setTextBoxStyle(juce::Slider::TextBoxRight,false,70,20);
+        s.setRange(lo,hi,step); s.setValue(def); s.setTextValueSuffix(suffix);
+        s.setColour(juce::Slider::textBoxTextColourId,white); addAndMakeVisible(s);
+    };
     setupSmall(hpf,20,500,1,25," Hz"); setupSmall(lpf,2000,20000,1,20000," Hz"); setupSmall(output,-18,18,0.1,0," dB");
     hpfLabel.setText("HPF",juce::dontSendNotification); lpfLabel.setText("LPF",juce::dontSendNotification); outputLabel.setText("OUTPUT",juce::dontSendNotification);
     for (auto* l : {&hpfLabel,&lpfLabel,&outputLabel}) { l->setColour(juce::Label::textColourId,muted); addAndMakeVisible(*l); }
     sliders[12]=std::make_unique<Attachment>(processor.parameters,"HPF",hpf);
     sliders[13]=std::make_unique<Attachment>(processor.parameters,"LPF",lpf);
-    // Output attachment is kept separate because the three system controls are independent.
-    addAndMakeVisible(output);
-    output.setRange(-18,18,0.1); output.setValue(0); output.setSliderStyle(juce::Slider::LinearHorizontal);
-    output.setTextBoxStyle(juce::Slider::TextBoxRight,false,70,20);
-    output.setColour(juce::Slider::textBoxTextColourId,white);
-    // The output parameter is attached through the remaining editor-owned attachment.
-    // Keep this array sized to include all 15 controls in the next UI revision.
+    sliders[14]=std::make_unique<Attachment>(processor.parameters,"OUTPUT",output);
 }
 void AnalogHMAutoEQAudioProcessorEditor::paint(juce::Graphics& g)
 {
