@@ -3,9 +3,9 @@ using namespace juce;
 namespace
 {
 constexpr int W=1000,H=500;
-const Colour bg(0xff171818), rail(0xff282929), panel(0xff3b3d3c), label(0xffc7cbc7),
+const Colour bg(0xff171818), rail(0xff282929), panel(0xff343634), label(0xffc7cbc7),
     white(0xfff0e9d7), ink(0xff101517), amber(0xffe8b76d), mint(0xff58d6b4), muted(0xff919d9b);
-const std::array<Colour,4> colours {{Colour(0xffb59771),Colour(0xff629ac4),Colour(0xff83a980),Colour(0xffc26a63)}};
+const std::array<Colour,4> colours {{Colour(0xffb3a08a),Colour(0xff4d91bd),Colour(0xff64956c),Colour(0xffbd514b)}};
 const char* const bandIds[]={"LF","LMF","HMF","HF"};
 const StringArray factories {"Default","Vocal presence","Drum weight","Warm balance"};
 void type(Graphics& g,const String& s,float size,Colour c,int x,int y,int w,int h,Justification align=Justification::centredLeft)
@@ -30,7 +30,7 @@ void ConsoleLook::drawButtonBackground(Graphics& g,Button& b,const Colour&,bool 
     const bool lit=b.getToggleState(), learning=b.getName()=="learn";
     auto top=lit ? Colour(0xffffe3a6) : Colour(0xff6a6c69);
     auto bottom=lit ? Colour(0xffc99147) : Colour(0xff303230);
-    if (learning && !lit) { top=Colour(0xff367568); bottom=Colour(0xff12382f); }
+    if (learning) { top=Colour(0xff303b36); bottom=Colour(0xff1b2420); }
     if (!b.isEnabled()) { top=top.darker(.45f); bottom=bottom.darker(.25f); }
     if (hover) top=top.brighter(.12f);
     g.setColour(Colour(0xff151615)); g.fillRoundedRectangle(frame,3);
@@ -38,17 +38,35 @@ void ConsoleLook::drawButtonBackground(Graphics& g,Button& b,const Colour&,bool 
     g.fillRoundedRectangle(face,2);
     g.setColour(Colours::white.withAlpha(lit ? .42f : .24f));
     g.drawHorizontalLine(roundToInt(face.getY()+1),face.getX()+2,face.getRight()-2);
+    if (learning)
+    {
+        const auto lamp=Rectangle<float>(17,17).withCentre({face.getX()+16,face.getCentreY()});
+        const Colour light=lit ? amber : mint;
+        g.setColour(Colour(0xff0d1713)); g.fillEllipse(lamp.expanded(2));
+        g.setGradientFill(ColourGradient(light.brighter(.27f),lamp.getX(),lamp.getY(),
+                                          light.darker(.38f),lamp.getRight(),lamp.getBottom(),false));
+        g.fillEllipse(lamp);
+    }
+}
+void ConsoleLook::drawButtonText(Graphics& g,TextButton& button,bool hover,bool down)
+{
+    if (button.getName()!="learn")
+    {
+        LookAndFeel_V4::drawButtonText(g,button,hover,down);
+        return;
+    }
+    type(g,button.getButtonText(),13,white,29,down ? 1 : 0,button.getWidth()-33,button.getHeight(),Justification::centred);
 }
 void ConsoleLook::drawRotarySlider(Graphics& g,int x,int y,int width,int height,float pos,float start,float end,Slider& s)
 {
-    const float r=jmin(width,height)*.36f, cx=x+width*.5f,cy=y+height*.5f;
+    const float r=jmin(width,height)*.43f, cx=x+width*.5f,cy=y+height*.5f;
     if (r<2) return;
     const float angle=start+pos*(end-start);
     auto point=[&](float a,float radius){return Point<float>{cx+radius*std::sin(a),cy-radius*std::cos(a)};};
     for (int i=0;i<=10;++i)
     {
         float a=start+(end-start)*i/10; auto p1=point(a,r+3),p2=point(a,r+5);
-        g.setColour(i%5==0 ? label : muted.withAlpha(.6f)); g.drawLine({p1,p2},1.2f);
+        g.setColour(i%5==0 ? label : muted.withAlpha(.65f)); g.drawLine({p1,p2},i%5==0 ? 1.4f : .7f);
     }
     if (s.getProperties().contains("guide"))
     {
@@ -64,17 +82,18 @@ void ConsoleLook::drawRotarySlider(Graphics& g,int x,int y,int width,int height,
     g.setColour(Colours::black.withAlpha(.65f)); g.fillEllipse(body.expanded(2).translated(0,3));
     g.setGradientFill(ColourGradient(Colour(0xff777875),cx-r,cy-r,Colour(0xff202120),cx+r,cy+r,false));
     g.fillEllipse(body);
-    for (int i=0;i<46;++i)
+    for (int i=0;i<36;++i)
     {
-        const float ridge=MathConstants<float>::twoPi*i/46.f;
-        g.setColour(i%2 ? Colour(0xff838480) : Colour(0xff222323));
+        const float ridge=MathConstants<float>::twoPi*i/36.f;
+        g.setColour(i%2 ? Colour(0xff696d68) : Colour(0xff242724));
         g.drawLine({point(ridge,r*.82f),point(ridge,r*.975f)},1);
     }
     const auto accent=s.findColour(Slider::rotarySliderFillColourId);
-    const auto cap=body.reduced(r*.18f).translated(0,-1);
+    const auto cap=body.reduced(r*.15f).translated(0,-1);
     g.setGradientFill(ColourGradient(accent.brighter(.33f),cx-r,cy-r,accent.darker(.75f),cx+r,cy+r,false));
     g.fillEllipse(cap);
-    g.setColour(white.withAlpha(.33f)); g.drawEllipse(cap,1);
+    g.setColour(white.withAlpha(.28f)); g.drawEllipse(cap,1);
+    g.setColour(Colours::black.withAlpha(.17f)); g.drawEllipse(cap.reduced(2),.7f);
     g.setColour(white); g.drawLine({point(angle,r*.31f),point(angle,r*.77f)},2.3f);
 }
 AnalogHMAutoEQAudioProcessorEditor::AnalogHMAutoEQAudioProcessorEditor(P& proc)
@@ -264,8 +283,8 @@ void AnalogHMAutoEQAudioProcessorEditor::timerCallback()
 }
 void AnalogHMAutoEQAudioProcessorEditor::drawGraph(Graphics& g)
 {
-    const Rectangle<float> chart(326,79,348,103);
-    const auto bezel=chart.expanded(11,7);
+    const Rectangle<float> chart(308,82,386,99);
+    const auto bezel=Rectangle<float>(295,70,412,133);
     g.setColour(Colour(0xff101111)); g.fillRoundedRectangle(bezel,4);
     g.setColour(Colour(0xff626460)); g.drawRoundedRectangle(bezel,4,1);
     g.setGradientFill(ColourGradient(Colour(0xff101715),0,chart.getY(),Colour(0xff202925),0,chart.getBottom(),false));
@@ -275,11 +294,12 @@ void AnalogHMAutoEQAudioProcessorEditor::drawGraph(Graphics& g)
     auto yFor=[&](double db){return chart.getCentreY()-(float)std::clamp(db,-24.,24.)*chart.getHeight()/48.f;};
     for(double db:{-12.,0.,12.})
     { g.setColour(db==0?Colour(0xff475253):rail); g.drawHorizontalLine(roundToInt(yFor(db)),chart.getX(),chart.getRight()); }
-    for(double hz:{50.,100.,250.,500.,1000.,2000.,5000.,10000.})
+    for(double hz:{50.,100.,200.,500.,1000.,2000.,5000.,10000.})
     {
         if(hz>=top) continue;
         float x=xFor(hz);g.setColour(rail);g.drawVerticalLine(roundToInt(x),chart.getY(),chart.getBottom());
-        if(hz==100 || hz==1000 || hz==10000) type(g,hz==100?"100":(hz==1000?"1k":"10k"),10,muted,(int)x-14,184,28,14,Justification::centred);
+        const auto tick=hz>=1000 ? String(int(hz/1000))+"k" : String(int(hz));
+        type(g,tick,10,muted,(int)x-14,184,28,14,Justification::centred);
     }
     Path spectrum; spectrum.startNewSubPath(chart.getX(),chart.getBottom());
     for(size_t i=0;i<ahm::bins && ahm::centre(i)<top;++i)
@@ -300,7 +320,7 @@ void AnalogHMAutoEQAudioProcessorEditor::drawGraph(Graphics& g)
         g.setColour(colour);g.strokePath(path,PathStrokeType(stroke));
     };
     auto current=p.settings();paintCurve(current,white,2);
-    if(available && guides){current.bands=suggested;current.eq=true;paintCurve(current,mint,1.3f);}
+    if(available && guides){current.bands=suggested;current.eq=true;paintCurve(current,mint,1.6f);}
 }
 void AnalogHMAutoEQAudioProcessorEditor::paint(Graphics& g)
 {
@@ -311,9 +331,9 @@ void AnalogHMAutoEQAudioProcessorEditor::paint(Graphics& g)
         g.fillRect(bounds);
         g.setColour(Colours::white.withAlpha(.20f));
         g.drawHorizontalLine(roundToInt(bounds.getY()),bounds.getX(),bounds.getRight());
-        for (int y=roundToInt(bounds.getY())+3;y<bounds.getBottom();y+=3)
+        for (int y=roundToInt(bounds.getY())+3;y<bounds.getBottom();y+=2)
         {
-            g.setColour(Colours::white.withAlpha(y%2 ? .019f : .029f));
+            g.setColour(Colours::white.withAlpha(y%4 ? .006f : .011f));
             g.drawHorizontalLine(y,bounds.getX(),bounds.getRight());
         }
     };
@@ -323,7 +343,7 @@ void AnalogHMAutoEQAudioProcessorEditor::paint(Graphics& g)
         g.setColour(Colour(0xff72736e)); g.fillEllipse(x-3,y-3,6,6);
         g.setColour(Colour(0xff272827)); g.drawLine(x-2,y+1,x+2,y-1,1.2f);
     };
-    plate({0,0,W,53},Colour(0xff62635f),Colour(0xff393a38));
+    plate({0,0,W,53},Colour(0xff454843),Colour(0xff292c28));
     g.setColour(amber); g.fillRect(19,12,3,28);
     screw(985,26);
     plate({12,61,976,149},Colour(0xff202220),Colour(0xff292b28));
@@ -340,8 +360,8 @@ void AnalogHMAutoEQAudioProcessorEditor::paint(Graphics& g)
         }
     };
     drawMeter(118,p.inputPeak.load()); drawMeter(873,p.outputPeak.load());
-    type(g,"STYLE",11,label,144,122,125,18); type(g,"PROFILE",11,label,704,122,120,18);
-    plate({12,218,976,216},panel,Colour(0xff2e302e));
+    type(g,"STYLE",11,label,139,123,125,16); type(g,"PROFILE",11,label,725,123,120,16);
+    plate({12,218,976,216},panel,Colour(0xff242724));
     const int split[]={145,309,485,661,826};
     for (int x:split)
     {
@@ -351,25 +371,30 @@ void AnalogHMAutoEQAudioProcessorEditor::paint(Graphics& g)
     screw(20,425); screw(980,425);
     const char* names[]={"FILTERS","LF","LOW MID","HIGH MID","HF","GAIN"};
     const int xs[]={24,158,322,497,674,840};
-    for(int i=0;i<6;++i)type(g,names[i],13,i==0 || i==5 ? label : colours[(size_t)i-1].brighter(.25f),xs[i],224,100,27);
+    for(int i=0;i<6;++i)
+    {
+        const auto accent=i==0 || i==5 ? label : colours[(size_t)i-1].brighter(.25f);
+        g.setColour(accent); g.fillRect(xs[i],233,3,11);
+        type(g,names[i],12,accent,xs[i]+9,225,94,27);
+    }
     plate({0,442,W,58},Colour(0xff272827),Colour(0xff181918));
     if(p.progress.load()>=0){g.setColour(mint);g.fillRect(12.f,205.f,976.f*jlimit(0.f,1.f,p.progress.load()),2.f);}
 }
 void AnalogHMAutoEQAudioProcessorEditor::resized()
 {
     surface.setBounds(0,0,W,H);surface.setTransform(AffineTransform::scale((float)getWidth()/W,(float)getHeight()/H));
-    title.setBounds(28,4,315,45);status.setBounds(689,180,179,19);bypass.setBounds(884,13,81,26);
+    title.setBounds(28,4,315,45);status.setBounds(724,180,137,19);bypass.setBounds(884,13,81,26);
     auto dial=[&](int i,int x,int y,int w,int h){
         auto& d=dials[(size_t)i];d.caption.setBounds(x,y,w,16);d.knob.setBounds(x,y+16,w,h-16);
     };
-    dial(12,25,72,80,119);autoApply.setBounds(143,82,71,27);set.setBounds(222,82,70,27);style.setBounds(143,143,149,30);
-    reset.setBounds(704,82,67,27);listen.setBounds(779,82,77,27);profile.setBounds(704,143,152,30);
-    learn.setBounds(895,103,76,46);
+    dial(12,25,72,80,119);autoApply.setBounds(137,82,70,27);set.setBounds(214,82,69,27);style.setBounds(137,142,146,30);
+    reset.setBounds(722,82,63,27);listen.setBounds(791,82,71,27);profile.setBounds(722,142,140,30);
+    learn.setBounds(893,101,85,48);
     hp.setBounds(24,271,40,23);dial(10,64,249,77,82);
     lp.setBounds(24,352,40,23);dial(11,64,333,77,95);
     auto band=[&](int i,int start,int x,bool mid){
         bandOn[(size_t)i].setBounds(x+104,227,43,23);
-        dial(start,x+5,253,75,82);dial(start+1,x+74,337,75,89);
+        dial(start,x+5,253,75,82);dial(start+1,x+40,337,75,93);
         if(mid)dial(start+2,x+78,253,75,82);
     };
     band(0,0,151,false);band(1,2,315,true);band(2,5,491,true);band(3,8,667,false);
