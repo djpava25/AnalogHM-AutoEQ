@@ -2,25 +2,40 @@ name: Build AnalogHM AutoEQ (Windows VST3)
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
     paths:
       - 'Source/**'
+      - 'Tests/**'
       - 'CMakeLists.txt'
       - '.github/workflows/build-windows.yml'
+permissions:
+  contents: read
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
+    timeout-minutes: 35
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
       - name: Configure x64 Release
-        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
-      - name: Build VST3
-        run: cmake --build build --config Release --parallel 2
-      - name: Upload VST3
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+      - name: Build VST3 and DSP tests
+        run: cmake --build build --config Release --target AnalogHMAutoEQ_VST3 autoeq_dsp_tests --parallel 3
+      - name: Test signal processing
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Validate the built VST3 in a host
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $plugin = Get-Item 'build/AnalogHMAutoEQ_artefacts/Release/VST3/AnalogHM AutoEQ.vst3'
+          Invoke-WebRequest 'https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_Windows.zip' -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath validation
+          $validator = (Get-ChildItem validation -Filter pluginval.exe -Recurse | Select-Object -First 1).FullName
+          $argsLine = '--strictness-level 5 --validate "' + $plugin.FullName + '"'
+          $run = Start-Process -FilePath $validator -ArgumentList $argsLine -NoNewWindow -PassThru -Wait
+          if ($run.ExitCode -ne 0) { throw "pluginval exited with code $($run.ExitCode)" }
+      - name: Upload validated VST3 bundle
         uses: actions/upload-artifact@v4
         with:
           name: AnalogHM-AutoEQ-Windows-x64-VST3
-          path: build/AnalogHMAutoEQ_artefacts/Release/VST3/*.vst3
+          path: build/AnalogHMAutoEQ_artefacts/Release/VST3/
           if-no-files-found: error
           retention-days: 30

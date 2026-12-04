@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(AnalogHMAutoEQ VERSION 0.1.0 LANGUAGES CXX)
+project(AnalogHMAutoEQ VERSION 0.2.2 LANGUAGES C CXX)
 include(FetchContent)
 FetchContent_Declare(JUCE
   GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
@@ -28,3 +28,10 @@ target_link_libraries(AnalogHMAutoEQ PRIVATE
   PUBLIC juce::juce_recommended_config_flags
          juce::juce_recommended_lto_flags
          juce::juce_recommended_warning_flags)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(autoeq_dsp_tests Tests/DspTests.cpp)
+  target_compile_features(autoeq_dsp_tests PRIVATE cxx_std_17)
+  add_test(NAME autoeq_dsp COMMAND autoeq_dsp_tests)
+endif()
