@@ -42,6 +42,7 @@ private:
     bool available=false;
     void timerCallback() override;
     void attachTrims();
+    void showHelpMenu();
     void refreshPresets();
     void choosePreset();
     void savePreset();

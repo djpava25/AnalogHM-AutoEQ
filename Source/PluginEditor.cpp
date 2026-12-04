@@ -111,17 +111,7 @@ AnalogHMAutoEQAudioProcessorEditor::AnalogHMAutoEQAudioProcessorEditor(P& proc)
     zoom.setSelectedId(100,dontSendNotification); zoom.setTooltip("Interface size.");
     zoom.onChange=[this]{ const int z=zoom.getSelectedId(); if (z>0) setSize(W*z/100,H*z/100); };
     action(help,"?","Help and suggestion indicators.");
-    help.onClick=[this]{
-        PopupMenu m; m.addSectionHeader("AnalogHM AutoEQ " JucePlugin_VersionString);
-        m.addItem(1,"Show suggestion guides",true,guides);
-        m.addItem(2,"Learn and compare");
-        m.showMenuAsync(PopupMenu::Options().withTargetComponent(&help),[safe=Component::SafePointer<AnalogHMAutoEQAudioProcessorEditor>(this)](int n){
-            if (!safe) return;
-            if(n==1) safe->guides=!safe->guides;
-            if(n==2) AlertWindow::showMessageBoxAsync(MessageBoxIconType::InfoIcon,"Learn and compare",
-              "Play a representative passage and press Learn. Silence pauses the capture. Choose a source and style. Hold Audition to preview, press Set to apply, or enable Auto. Green guides mark the suggestion. Level match compensates the output while comparing.");
-        });
-    };
+    help.onClick=[this]{showHelpMenu();};
     const char* dialNames[]={"Frequency","Gain","Frequency","Gain","Q","Frequency","Gain","Q","Frequency","Gain","High pass","Low pass","Intensity","Input","Output"};
     const char* dialIds[]={"LF_FREQ","LF_GAIN","LMF_FREQ","LMF_GAIN","LMF_Q","HMF_FREQ","HMF_GAIN","HMF_Q","HF_FREQ","HF_GAIN","HP_HZ","LP_HZ","INTENSITY","INPUT","OUT_DB"};
     for (size_t i=0;i<dials.size();++i)
@@ -143,6 +133,21 @@ AnalogHMAutoEQAudioProcessorEditor::AnalogHMAutoEQAudioProcessorEditor(P& proc)
 AnalogHMAutoEQAudioProcessorEditor::~AnalogHMAutoEQAudioProcessorEditor()
 {
     stopTimer(); p.audition=false; p.displayActive=false; setLookAndFeel(nullptr);
+}
+void AnalogHMAutoEQAudioProcessorEditor::showHelpMenu()
+{
+    PopupMenu menu;
+    menu.addSectionHeader("AnalogHM AutoEQ " JucePlugin_VersionString);
+    menu.addItem(1,"Show suggestion guides",true,guides);
+    menu.addItem(2,"Learn and compare");
+    const Component::SafePointer<AnalogHMAutoEQAudioProcessorEditor> editor(this);
+    menu.showMenuAsync(PopupMenu::Options().withTargetComponent(&help),[editor](int item)
+    {
+        if (!editor) return;
+        if (item==1) editor->guides=!editor->guides;
+        if (item==2) AlertWindow::showMessageBoxAsync(MessageBoxIconType::InfoIcon,"Learn and compare",
+            "Play a representative passage and press Learn. Silence pauses the capture. Choose a source and style. Hold Audition to preview, press Set to apply, or enable Auto. Green guides mark the suggestion. Level match compensates the output while comparing.");
+    });
 }
 void AnalogHMAutoEQAudioProcessorEditor::attachTrims()
 {
