@@ -1,0 +1,37 @@
+name: Build AnalogHM Caribou COMP (Windows VST3)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ caribou-comp ]
+    paths:
+      - 'AnalogHM_Caribou_COMP_Source_v1.0.zip'
+      - '.github/workflows/build-caribou.yml'
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extract source package
+        shell: pwsh
+        run: Expand-Archive -LiteralPath AnalogHM_Caribou_COMP_Source_v1.0.zip -DestinationPath .
+      - name: Configure x64 Release
+        run: cmake -S AnalogHM_Caribou_COMP -B build-caribou -A x64 -DANALOGHM_BUILD_PLUGIN=ON -DANALOGHM_BUILD_TESTS=ON
+      - name: Build VST3 and DSP tests
+        run: cmake --build build-caribou --config Release --parallel 2
+      - name: Run DSP tests
+        run: ctest --test-dir build-caribou -C Release --output-on-failure
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnalogHM-Caribou-COMP-Windows-x64-VST3
+          path: build-caribou/AnalogHM_Caribou_COMP_artefacts/Release/VST3/*.vst3
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload DSP test executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnalogHM-Caribou-COMP-DSP-Tests
+          path: build-caribou/Release/AnalogHM_DSP_Tests.exe
+          if-no-files-found: warn
+          retention-days: 30
