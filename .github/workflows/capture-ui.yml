@@ -2,7 +2,7 @@ name: Capture AutoEQ editor
 on:
   push:
     branches: [ 'preview/interface-0.2.0' ]
-    paths: [ 'Preview/**', '.github/workflows/capture-ui.yml' ]
+    paths: [ 'Preview/**', 'Source/PluginEditor.cpp', '.github/workflows/capture-ui.yml' ]
 permissions:
   contents: read
 jobs:
