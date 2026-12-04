@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22)
+project(AutoEQEditorPreview LANGUAGES C CXX)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/.." plugin)
+target_sources(AnalogHMAutoEQ PRIVATE "${CMAKE_CURRENT_LIST_DIR}/Capture.cpp")
+add_executable(EditorPreview Main.cpp)
+target_link_libraries(EditorPreview PRIVATE AnalogHMAutoEQ)

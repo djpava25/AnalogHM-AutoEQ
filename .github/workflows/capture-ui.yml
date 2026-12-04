@@ -1,0 +1,24 @@
+name: Capture AutoEQ editor
+on:
+  push:
+    branches: [ 'preview/interface-0.2.0' ]
+    paths: [ 'Preview/**', '.github/workflows/capture-ui.yml' ]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure editor preview
+        run: cmake -S Preview -B build -A x64 -DBUILD_TESTING=OFF
+      - name: Build the original editor and capture utility
+        run: cmake --build build --config Release --target EditorPreview --parallel 3
+      - name: Render editor in Windows
+        run: ./build/Release/EditorPreview.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnalogHM-AutoEQ-interface
+          path: captures/*.png
+          if-no-files-found: error
